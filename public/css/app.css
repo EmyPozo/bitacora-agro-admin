@@ -75,6 +75,7 @@ body { background: var(--fondo); font-family: system-ui, -apple-system, "Segoe U
   table.table td { padding: .25rem 0; border: 0; display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
   table.table td[data-label]::before { content: attr(data-label); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #7b8a82; text-align: left; flex: none; padding-top: .15rem; }
   table.table td.text-end { justify-content: flex-end; padding-top: .6rem; }
+  table.table td.text-end[data-label]::before { display: none; }
   .table > :not(caption) > * > * { padding: .25rem 0; }
 }
 
@@ -154,3 +155,10 @@ body { background: var(--fondo); font-family: system-ui, -apple-system, "Segoe U
 }
 
 .publico-nav .btn { white-space: nowrap; }
+
+/* ---------- Mercado ---------- */
+.hero-corto { padding: 2rem 0 2.25rem; }
+.oferta-card { transition: transform .12s, box-shadow .12s; }
+.oferta-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem rgba(20, 60, 35, .12); }
+.oferta-precio { font-size: 1.6rem; font-weight: 700; color: var(--verde-oscuro); line-height: 1.1; }
+.oferta-precio small { font-size: .85rem; font-weight: 500; color: #6b7a72; }

@@ -1,0 +1,86 @@
+<%
+  const esComprador = user && user.rol === 'COMPRADOR';
+  const compra = o.modalidad === 'COMPRA';
+  const agotado = o.disponible <= 0;
+%>
+<div class="contenedor py-4">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/mercado">Mercado</a></li><li class="breadcrumb-item active"><%= o.cultivo %> · <%= o.lote_codigo %></li></ol></nav>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+          <h1 class="h3 mb-0"><%= o.cultivo %></h1>
+          <span class="badge text-bg-<%= compra ? 'success' : 'warning' %> fs-6"><%= compra ? 'Compra directa' : 'Reserva con adelanto' %></span>
+        </div>
+        <div class="text-muted mb-3">Lote <%= o.lote_codigo %> · Parcela <%= o.parcela %> · <%= o.ubicacion %></div>
+        <div class="row g-2">
+          <div class="col-6 col-md-4"><div class="dato"><small>Precio</small><strong><%= h.dinero(o.precio_kg) %> / kg</strong></div></div>
+          <div class="col-6 col-md-4"><div class="dato"><small>Disponible</small><strong><%= h.numero(o.disponible) %> kg</strong></div></div>
+          <% if (compra) { %>
+            <div class="col-6 col-md-4"><div class="dato"><small>Calidad</small><strong><%= o.calidad %></strong></div></div>
+            <div class="col-6 col-md-4"><div class="dato"><small>Cosechado</small><strong><%= h.fecha(o.fecha_cosecha) %></strong></div></div>
+          <% } else { %>
+            <div class="col-6 col-md-4"><div class="dato"><small>Adelanto</small><strong><%= o.adelanto_pct %>%</strong></div></div>
+            <div class="col-6 col-md-4"><div class="dato"><small>Siembra</small><strong><%= h.fecha(o.fecha_siembra) %></strong></div></div>
+            <div class="col-6 col-md-4"><div class="dato"><small>Cosecha posible desde</small><strong><%= h.fecha(liberacion.fecha) %></strong></div></div>
+          <% } %>
+        </div>
+      </div></div>
+
+      <div class="card"><div class="card-body">
+        <h2 class="h5 mb-3">Productor</h2>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <span class="avatar avatar-sm" style="width:46px;height:46px;background:var(--verde)"><%= o.productor.charAt(0) %></span>
+          <div>
+            <div class="fw-semibold"><%= o.productor %></div>
+            <% if (o.reputacion.promedio === null) { %><div class="text-muted small">Reputación: No disponible</div>
+            <% } else { %><div><%- h.estrellas(o.reputacion.promedio) %> <strong><%= o.reputacion.promedio.toFixed(1) %></strong> <span class="text-muted small">(<%= o.reputacion.total %> calificacion<%= o.reputacion.total === 1 ? '' : 'es' %>)</span></div><% } %>
+          </div>
+          <a class="btn btn-outline-secondary btn-sm ms-md-auto" href="/ranking"><i class="bi bi-trophy me-1"></i>Ver ranking</a>
+        </div>
+        <% if (o.certificado) { %>
+          <hr>
+          <a class="text-decoration-none" href="/t/<%= o.certificado %>"><i class="bi bi-patch-check me-1"></i>Ver el certificado y el historial completo del lote (<%= o.certificado %>)</a>
+        <% } else { %>
+          <hr><p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i>El certificado se emitirá cuando se coseche el lote.</p>
+        <% } %>
+      </div></div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card sticky-lg-top" style="top:1rem"><div class="card-body">
+        <h2 class="h5 mb-3"><%= compra ? 'Comprar este lote' : 'Reservar cosecha' %></h2>
+        <% if (!compra) { %><p class="small text-muted">Este lote aún está sembrado. Pagas un <strong>adelanto del <%= o.adelanto_pct %>%</strong> y el productor te entrega la cosecha cuando esté lista. Si cancelas tú, el adelanto no se devuelve; si cancela el productor, sí.</p>
+        <% } else { %><p class="small text-muted">Tu compra queda <strong>pendiente</strong> hasta que el productor confirme la entrega.</p><% } %>
+
+        <% if (esComprador && !agotado) { %>
+          <form method="post" action="/mercado/<%= o.id %>/<%= compra ? 'comprar' : 'reservar' %>" novalidate>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="form-label" for="kg">Cantidad (kg)</label>
+            <input class="form-control mb-3" id="kg" name="kg" inputmode="decimal" placeholder="Ej: 50" required
+                   data-precio="<%= o.precio_kg %>" data-pct="<%= o.adelanto_pct %>" data-total="#montoTotal" <%- compra ? '' : 'data-adelanto="#montoAdelanto"' %>>
+            <ul class="list-unstyled mb-3">
+              <li class="d-flex justify-content-between"><span class="text-muted">Total</span><strong id="montoTotal">$0.00</strong></li>
+              <% if (!compra) { %>
+                <li class="d-flex justify-content-between"><span class="text-muted">Adelanto a pagar hoy (<%= o.adelanto_pct %>%)</span><strong id="montoAdelanto">$0.00</strong></li>
+              <% } %>
+            </ul>
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-<%= compra ? 'bag-check' : 'calendar-check' %> me-1"></i><%= compra ? 'Comprar' : 'Reservar con adelanto' %></button>
+            <div class="form-text mt-2">El pago es simulado: el sistema registra el monto, no mueve dinero.</div>
+          </form>
+        <% } else if (agotado) { %>
+          <div class="alert alert-secondary mb-0">Este lote ya no tiene kg disponibles.</div>
+        <% } else if (user) { %>
+          <div class="alert alert-secondary mb-0">Solo las cuentas de <strong>comprador</strong> pueden <%= compra ? 'comprar' : 'reservar' %>.</div>
+        <% } else { %>
+          <p class="text-muted">Ingresa como comprador para <%= compra ? 'comprar' : 'reservar' %>.</p>
+          <div class="d-flex gap-2">
+            <a class="btn btn-primary flex-fill" href="/login">Iniciar sesión</a>
+            <a class="btn btn-outline-success flex-fill" href="/registro?rol=COMPRADOR">Registrarme</a>
+          </div>
+        <% } %>
+      </div></div>
+    </div>
+  </div>
+</div>

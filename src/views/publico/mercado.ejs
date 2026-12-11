@@ -1,0 +1,52 @@
+<section class="hero hero-corto">
+  <div class="contenedor">
+    <h1 class="h2 mb-2">Mercado</h1>
+    <p class="lead mb-0">Compra lotes ya cosechados o <strong>reserva</strong> la cosecha que viene pagando un adelanto. Todo con trazabilidad verificable.</p>
+  </div>
+</section>
+
+<div class="contenedor py-4">
+  <form method="get" action="/mercado" class="row g-2 align-items-end mb-4">
+    <div class="col-8 col-md-4">
+      <label class="form-label small mb-1" for="cultivo">Cultivo</label>
+      <select class="form-select" id="cultivo" name="cultivo">
+        <option value="">Todos</option>
+        <% cultivos.forEach(function (c) { %><option value="<%= c.id %>" <%= cultivoId === c.id ? 'selected' : '' %>><%= c.nombre %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-4 col-md-auto"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button></div>
+  </form>
+
+  <% if (!ofertas.length) { %>
+    <div class="card"><div class="vacio"><i class="bi bi-shop"></i><p class="mb-0">No hay ofertas disponibles en este momento.</p></div></div>
+  <% } else { %>
+    <div class="row g-3">
+      <% ofertas.forEach(function (o) { const agotado = o.disponible <= 0; %>
+        <div class="col-md-6 col-lg-4">
+          <a href="/mercado/<%= o.id %>" class="card oferta-card text-decoration-none h-100 <%= agotado ? 'opacity-75' : '' %>">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h2 class="h5 mb-0 text-body"><%= o.cultivo %></h2>
+                <% if (agotado) { %><span class="badge text-bg-secondary">Agotado</span>
+                <% } else if (o.modalidad === 'COMPRA') { %><span class="badge text-bg-success">Compra</span>
+                <% } else { %><span class="badge text-bg-warning">Reserva</span><% } %>
+              </div>
+              <div class="text-muted small mb-3">Lote <%= o.lote_codigo %> · <%= o.ubicacion %></div>
+              <div class="d-flex justify-content-between align-items-end">
+                <div><div class="oferta-precio"><%= h.dinero(o.precio_kg) %><small>/kg</small></div>
+                  <div class="small text-muted"><%= agotado ? 'Sin stock' : h.numero(o.disponible) + ' kg disponibles' %></div></div>
+                <div class="text-end small">
+                  <div class="text-body"><%= o.productor %></div>
+                  <% if (o.reputacion.promedio === null) { %><span class="text-muted">Sin calificaciones</span>
+                  <% } else { %><%- h.estrellas(o.reputacion.promedio) %> <span class="text-muted"><%= o.reputacion.promedio.toFixed(1) %></span><% } %>
+                </div>
+              </div>
+              <% if (o.modalidad === 'RESERVA') { %><div class="small text-muted mt-2"><i class="bi bi-hourglass-split me-1"></i>Cosecha futura · adelanto <%= o.adelanto_pct %>%</div>
+              <% } else { %><div class="small text-muted mt-2"><i class="bi bi-patch-check me-1"></i>Certificado con QR · cosechado el <%= h.fecha(o.fecha_cosecha) %></div><% } %>
+            </div>
+          </a>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

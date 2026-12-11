@@ -5,6 +5,12 @@
   </div>
 </div>
 
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><a href="/mercado" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-shop stat-icono mb-0"></i><div><div class="fw-semibold fs-5">Mercado</div><div class="stat-titulo">Comprar o reservar</div></div></div></a></div>
+  <div class="col-md-4"><a href="/comprador/compras" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-bag-check stat-icono mb-0"></i><div><div class="stat-numero"><%= mercado.compras %></div><div class="stat-titulo">Mis compras</div></div></div></a></div>
+  <div class="col-md-4"><a href="/comprador/reservas" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-calendar-check stat-icono mb-0"></i><div><div class="stat-numero"><%= mercado.reservas %></div><div class="stat-titulo">Reservas vigentes</div></div></div></a></div>
+</div>
+
 <div class="card nota-card mb-4"><div class="card-body p-4">
   <h2 class="h5 mb-3"><i class="bi bi-qr-code-scan me-2"></i>Consultar un certificado</h2>
   <p class="text-muted">Escanea el QR del empaque con la cámara de tu celular o escribe el código aquí.</p>

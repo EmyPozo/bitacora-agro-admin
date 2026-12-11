@@ -75,16 +75,47 @@ function sembrar(db) {
       insCosecha.run(hace(cosecha[0]), cosecha[1], cosecha[2], id);
       generarCertificado(db, id, hace(cosecha[0] - 1)); // hash SHA-256 real del historial
       for (const [puntaje, comentario, comprador] of calificaciones) insCalif.run(puntaje, comentario, id, comprador);
+      return id;
     }
-    lotecosechado('L-0002', 200, esperanza, cultivo['Maíz'],
+    const l2 = lotecosechado('L-0002', 200, esperanza, cultivo['Maíz'],
       [['ABONADO', 170, 'Abonado de fondo', 40, insumo['Urea']], ['FUMIGACION', 120, 'Control de gusano cogollero', 1.5, insumo['Cipermetrina']]],
       [60, 1200, 'Primera'], [[5, 'Excelente calidad y buena entrega.', hacienda], [4, 'Muy buen producto.', mercado]]);
-    lotecosechado('L-0003', 150, sanJuan, cultivo['Tomate riñón'],
+    const l3 = lotecosechado('L-0003', 150, sanJuan, cultivo['Tomate riñón'],
       [['RIEGO', 100, 'Riego por goteo', 5, null], ['FUMIGACION', 90, 'Control de hongos', 2, insumo['Mancozeb']]],
       [35, 800, 'Primera'], [[5, 'Tomates frescos y firmes.', hacienda]]);
-    lotecosechado('L-0004', 140, sanJuan, cultivo['Cebolla'],
+    const l4 = lotecosechado('L-0004', 140, sanJuan, cultivo['Cebolla'],
       [['DESHIERBE', 90, 'Deshierbe manual', null, null], ['FUMIGACION', 80, 'Control de malezas', 1, insumo['Glifosato']]],
       [20, 450, 'Segunda'], [[4, 'Buen tamaño.', mercado]]);
+
+    // ---------- Mercado: ofertas, ventas y reservas de ejemplo ----------
+    const insOferta = db.prepare('INSERT INTO ofertas (lote_id, precio_kg, kg_total, adelanto_pct) VALUES (?, ?, ?, ?)');
+    const insReserva = db.prepare('INSERT INTO reservas (oferta_id, comprador_id, kg, precio_kg, adelanto, estado, creada_en, cerrada_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const insVenta = db.prepare(`INSERT INTO ventas (oferta_id, comprador_id, reserva_id, kg, precio_kg, total, adelanto, estado, creada_en, cerrada_en)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const dinero = (n) => Math.round(n * 100) / 100;
+    const hora = (dias) => `${hace(dias)} 10:00:00`;
+    // venta(oferta, comprador, kg, precio, estado, díasAtrás[, reservaId, adelanto])
+    const venta = (of, comp, kg, precio, estado, dias, reservaId = null, adelanto = 0) =>
+      insVenta.run(of, comp, reservaId, kg, precio, dinero(kg * precio), adelanto, estado, hora(dias), estado === 'PENDIENTE' ? null : hora(dias - 1));
+
+    // Preventas (lotes aún sembrados): se RESERVAN con adelanto del 30%
+    const oL1 = insOferta.run(l1, 0.55, 2000, 30).lastInsertRowid;
+    insReserva.run(oL1, hacienda, 500, 0.55, dinero(500 * 0.55 * 0.3), 'RESERVADA', hora(6), null);
+    const oL5 = insOferta.run(l5, 1.8, 600, 30).lastInsertRowid;
+    insReserva.run(oL5, mercado, 100, 1.8, dinero(100 * 1.8 * 0.3), 'RESERVADA', hora(4), null);
+
+    // Lotes cosechados y certificados: se COMPRAN
+    const oL2 = insOferta.run(l2, 0.45, 1200, 30).lastInsertRowid;
+    venta(oL2, hacienda, 300, 0.45, 'COMPLETADA', 40);
+    venta(oL2, mercado, 400, 0.45, 'COMPLETADA', 35);
+    venta(oL2, hacienda, 100, 0.45, 'PENDIENTE', 1);
+    const oL3 = insOferta.run(l3, 0.9, 800, 30).lastInsertRowid;
+    venta(oL3, hacienda, 200, 0.9, 'COMPLETADA', 20);
+    const oL4 = insOferta.run(l4, 0.6, 450, 30).lastInsertRowid;
+    venta(oL4, mercado, 150, 0.6, 'COMPLETADA', 12);
+    // Reserva hecha cuando el lote estaba sembrado y ya cumplida: se convirtió en venta completada
+    const rCumplida = insReserva.run(oL4, hacienda, 100, 0.6, dinero(100 * 0.6 * 0.3), 'CUMPLIDA', hora(60), hora(10)).lastInsertRowid;
+    venta(oL4, hacienda, 100, 0.6, 'COMPLETADA', 10, rCumplida, dinero(100 * 0.6 * 0.3));
   })();
   return true;
 }

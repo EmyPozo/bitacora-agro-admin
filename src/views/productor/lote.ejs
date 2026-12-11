@@ -102,6 +102,20 @@
         <a class="btn btn-outline-success mt-3" href="/productor/lotes/<%= lote.id %>?tab=certificado"><i class="bi bi-patch-check me-1"></i> Ver certificado</a>
       </div></div>
     <% } %>
+
+    <div class="card mt-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted mb-3">Mercado</h2>
+      <% if (oferta) { %>
+        <p class="mb-2"><span class="badge text-bg-<%= oferta.activa ? 'success' : 'secondary' %>"><%= oferta.activa ? 'Publicada' : 'Pausada' %></span>
+          <strong><%= h.dinero(oferta.precio_kg) %>/kg</strong> · <%= h.numero(oferta.disponible) %> de <%= h.numero(oferta.kg_total) %> kg disponibles</p>
+        <a class="btn btn-outline-success btn-sm" href="/productor/ventas?tab=ofertas">Ver mis ofertas</a>
+      <% } else if (activo || cert) { %>
+        <p class="text-muted small mb-2"><%= activo ? 'Publícalo para recibir reservas con adelanto antes de cosechar.' : 'Publícalo para que los compradores lo compren.' %></p>
+        <a class="btn btn-primary btn-sm" href="/productor/ofertas/nueva?lote=<%= lote.id %>"><i class="bi bi-shop me-1"></i> Publicar en el mercado</a>
+      <% } else { %>
+        <p class="text-muted small mb-0">Genera el certificado para poder venderlo.</p>
+      <% } %>
+    </div></div>
   </div>
 </div>
 

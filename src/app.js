@@ -19,6 +19,8 @@ const { registrarEstadisticas } = require('./controllers/estadisticas');
 const { registrarProductor } = require('./controllers/productor');
 const { registrarComprador } = require('./controllers/comprador');
 const { registrarPublico } = require('./controllers/publico');
+const { registrarMercado } = require('./controllers/mercado');
+const { registrarAdminMercado } = require('./controllers/adminMercado');
 const h = require('./lib/vistas');
 
 function buildApp({ dbPath, logger = false, sessionSecret } = {}) {
@@ -137,11 +139,13 @@ function buildApp({ dbPath, logger = false, sessionSecret } = {}) {
   // ---------- Controladores ----------
   registrarAuth(app);
   registrarPublico(app);
+  registrarMercado(app);
 
   app.register(async (admin) => {
     admin.addHook('preHandler', guardia('ADMINISTRADOR', '/admin/api/'));
     registrarDashboard(admin);
     registrarEstadisticas(admin);
+    registrarAdminMercado(admin);
     for (const cfg of catalogos) registrarCrud(admin, cfg);
   });
 

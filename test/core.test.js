@@ -50,7 +50,7 @@ test('(c) cosecha: antes de la liberación se rechaza e indica cuántos días fa
   const e = R.validarCosecha(app.db, l5, { fecha: hoy(), cantidad_kg: '100', calidad: 'Primera' });
   assert.match(e.fecha, /faltan 19 días/);
   assert.match(e.fecha, /Glifosato/);
-  assert.deepEqual(R.validarCosecha(app.db, idLote(app, 'L-0001'), { fecha: hoy(), cantidad_kg: '100', calidad: 'Primera' }), {});
+  assert.deepEqual(R.validarCosecha(app.db, idLote(app, 'L-0001'), { fecha: hoy(), cantidad_kg: '800', calidad: 'Primera' }), {});
 });
 
 test('cosecha: cantidad, calidad y fecha inválidas; no se cosecha dos veces', async (t) => {

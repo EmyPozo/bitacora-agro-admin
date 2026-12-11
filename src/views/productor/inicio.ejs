@@ -19,6 +19,15 @@
     <div class="stat-titulo">Reputación<%= reputacion.promedio === null ? ': No disponible' : ' · ' + reputacion.total + ' calif.' %></div></div></a></div>
 </div>
 
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><a href="/productor/ventas?tab=compras" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3">
+    <i class="bi bi-bag-check stat-icono mb-0"></i>
+    <div><div class="stat-numero"><%= resumen.pendientes %></div><div class="stat-titulo">Compras pendientes de confirmar</div></div></div></a></div>
+  <div class="col-md-6"><a href="/ranking" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3">
+    <i class="bi bi-trophy stat-icono mb-0"></i>
+    <div><div class="stat-numero"><%= miRanking ? '#' + miRanking.posicion : '—' %></div><div class="stat-titulo">Tu posición en el ranking<%= miRanking ? ' · ' + miRanking.puntaje.toFixed(1) + ' pts' : '' %></div></div></div></a></div>
+</div>
+
 <div class="row g-3">
   <div class="col-lg-7">
     <div class="card h-100">

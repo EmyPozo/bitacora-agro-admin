@@ -83,3 +83,46 @@ CREATE TABLE IF NOT EXISTS calificaciones (
   comprador_id  INTEGER NOT NULL REFERENCES usuarios(id),
   UNIQUE (lote_id, comprador_id)               -- un comprador califica una sola vez cada lote
 );
+
+-- =====================================================================
+-- Mercado: ofertas, compras y reservas con adelanto (el pago es simulado)
+-- =====================================================================
+-- El productor publica un lote con su precio por kg.
+--   Lote cosechado y certificado -> se COMPRA.   Lote aún sembrado -> se RESERVA con adelanto.
+CREATE TABLE IF NOT EXISTS ofertas (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  lote_id       INTEGER NOT NULL UNIQUE REFERENCES lotes(id),
+  precio_kg     REAL NOT NULL CHECK (precio_kg > 0),
+  kg_total      REAL NOT NULL CHECK (kg_total > 0),
+  adelanto_pct  INTEGER NOT NULL DEFAULT 30 CHECK (adelanto_pct BETWEEN 10 AND 100),
+  activa        INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1)),
+  creada_en     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS reservas (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  oferta_id      INTEGER NOT NULL REFERENCES ofertas(id),
+  comprador_id   INTEGER NOT NULL REFERENCES usuarios(id),
+  kg             REAL NOT NULL CHECK (kg > 0),
+  precio_kg      REAL NOT NULL,                       -- precio congelado al reservar
+  adelanto       REAL NOT NULL,                       -- monto adelantado (simulado)
+  estado         TEXT NOT NULL DEFAULT 'RESERVADA' CHECK (estado IN ('RESERVADA','CUMPLIDA','CANCELADA')),
+  cancelada_por  TEXT CHECK (cancelada_por IN ('COMPRADOR','PRODUCTOR')),
+  creada_en      TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrada_en     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS ventas (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  oferta_id      INTEGER NOT NULL REFERENCES ofertas(id),
+  comprador_id   INTEGER NOT NULL REFERENCES usuarios(id),
+  reserva_id     INTEGER REFERENCES reservas(id),     -- si nació de una reserva cumplida
+  kg             REAL NOT NULL CHECK (kg > 0),
+  precio_kg      REAL NOT NULL,
+  total          REAL NOT NULL,
+  adelanto       REAL NOT NULL DEFAULT 0,             -- parte ya pagada por adelantado
+  estado         TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE','COMPLETADA','CANCELADA')),
+  cancelada_por  TEXT CHECK (cancelada_por IN ('COMPRADOR','PRODUCTOR')),
+  creada_en      TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrada_en     TEXT
+);

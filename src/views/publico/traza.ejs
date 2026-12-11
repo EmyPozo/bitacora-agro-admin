@@ -84,6 +84,9 @@
       </div></div>
 
       <div class="card"><div class="card-body">
+        <% if (oferta && oferta.disponible > 0 && t.verificado) { %>
+          <a class="btn btn-success w-100 mb-3" href="/mercado/<%= oferta.id %>"><i class="bi bi-bag-check me-1"></i> Comprar este lote · <%= h.dinero(oferta.precio_kg) %>/kg</a>
+        <% } %>
         <h2 class="h5 mb-3">Califica este lote</h2>
         <% if (rolActual === 'COMPRADOR') { %>
           <% if (miCalificacion) { %>

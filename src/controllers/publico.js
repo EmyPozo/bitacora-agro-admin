@@ -7,6 +7,7 @@
 //   /t/:codigo/calificar   un comprador registrado califica el lote
 // La página pública NO muestra datos personales: solo el nombre corto del productor.
 const QRCode = require('qrcode');
+const M = require('../core/mercado');
 const { trazabilidadPublica, validarCalificacion, registrarCalificacion } = require('../core/reglas');
 
 /** "ba-abcd efgh" -> "BA-ABCD-EFGH" (tolera minúsculas, espacios y falta de guiones) */
@@ -53,8 +54,11 @@ function registrarPublico(app) {
       ? db.prepare('SELECT puntaje, comentario FROM calificaciones WHERE lote_id = ? AND comprador_id = ?').get(t.lote.id, sesion.id)
       : null;
 
+    const filaOferta = db.prepare('SELECT id FROM ofertas WHERE lote_id = ? AND activa = 1').get(t.lote.id);
+    const oferta = filaOferta ? M.obtenerOferta(db, filaOferta.id) : null;
+
     return reply.page('publico/traza', {
-      titulo: `Lote ${t.lote.codigo} · ${t.lote.cultivo}`, publico: true, t, comentarios, miCalificacion,
+      titulo: `Lote ${t.lote.codigo} · ${t.lote.cultivo}`, publico: true, t, comentarios, miCalificacion, oferta,
     });
   });
 

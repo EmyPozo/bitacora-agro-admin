@@ -11,6 +11,7 @@ const {
   validarCosecha, registrarCosecha, generarCertificado, verificarCertificado, reputacionProductor,
 } = require('../core/reglas');
 const { calcularEstadisticas, leerRango } = require('./estadisticas');
+const M = require('../core/mercado');
 
 const TABS = ['detalle', 'labores', 'certificado'];
 
@@ -50,8 +51,12 @@ function registrarProductor(app) {
       FROM calificaciones c JOIN lotes l ON l.id = c.lote_id JOIN parcelas p ON p.id = l.parcela_id
       JOIN cultivos cu ON cu.id = l.cultivo_id
       WHERE p.usuario_id = ? ORDER BY c.id DESC LIMIT 3`).all(yo);
+    const miRanking = M.rankingProductores(db).find((f) => f.id === yo);
+    resumen.pendientes = db.prepare(`
+      SELECT COUNT(*) AS n FROM ventas v JOIN ofertas o ON o.id = v.oferta_id JOIN lotes l ON l.id = o.lote_id
+      JOIN parcelas p ON p.id = l.parcela_id WHERE p.usuario_id = ? AND v.estado = 'PENDIENTE'`).get(yo).n;
     return reply.page('productor/inicio', {
-      titulo: 'Inicio', resumen, activos, ultimas, reputacion: reputacionProductor(db, yo),
+      titulo: 'Inicio', resumen, activos, ultimas, reputacion: reputacionProductor(db, yo), miRanking,
     });
   });
 
@@ -178,6 +183,8 @@ function registrarProductor(app) {
     const labores = laboresDelLote(db, lote.id);
     const cosecha = db.prepare('SELECT * FROM cosechas WHERE lote_id = ?').get(lote.id);
     const cert = db.prepare('SELECT * FROM certificados WHERE lote_id = ?').get(lote.id);
+    const filaOferta = db.prepare('SELECT id FROM ofertas WHERE lote_id = ?').get(lote.id);
+    const oferta = filaOferta ? M.obtenerOferta(db, filaOferta.id) : null;
     let qr = null; let verificado = null;
     if (cert) {
       verificado = verificarCertificado(db, cert);
@@ -189,7 +196,8 @@ function registrarProductor(app) {
       insumos: insumos(), tiposLabor: TIPOS_LABOR, calidades: CALIDADES, hoy: hoyISO(),
       v, e, vc, ec, urlPublica: cert ? urlPublica(req, cert.codigo_publico) : null,
       agroquimicos: labores.filter((l) => l.es_agroquimico === 1).length,
-      puedeEliminar: lote.estado === 'ACTIVO' && labores.length === 0,
+      puedeEliminar: lote.estado === 'ACTIVO' && labores.length === 0 && !oferta,
+      oferta,
     }, codigo);
   }
 
@@ -207,8 +215,9 @@ function registrarProductor(app) {
 
   app.post('/productor/lotes/:lid/eliminar', (req, reply) => {
     const lote = loteOr404(req, reply); if (!lote) return reply;
-    if (lote.estado !== 'ACTIVO' || db.prepare('SELECT 1 FROM labores WHERE lote_id = ?').get(lote.id)) {
-      avisar(req, 'danger', 'Solo se puede eliminar un lote activo que aún no tiene labores.');
+    if (lote.estado !== 'ACTIVO' || db.prepare('SELECT 1 FROM labores WHERE lote_id = ?').get(lote.id) ||
+        db.prepare('SELECT 1 FROM ofertas WHERE lote_id = ?').get(lote.id)) {
+      avisar(req, 'danger', 'Solo se puede eliminar un lote activo que aún no tiene labores ni oferta.');
       return reply.redirect(`/productor/lotes/${lote.id}`);
     }
     db.prepare('DELETE FROM lotes WHERE id = ?').run(lote.id);
@@ -334,8 +343,15 @@ function registrarProductor(app) {
       JOIN cultivos cu ON cu.id = l.cultivo_id
       WHERE p.usuario_id = ? AND co.fecha >= ? AND co.fecha <= ? ORDER BY co.fecha DESC`).all(id(req), desde, hasta);
     const labores = stats.ranking.length ? stats.ranking[0].labores : 0;
+    const mercado = M.resumenMercado(db, desde, hasta, id(req));
+    const ventas = db.prepare(`
+      SELECT v.kg, v.total, v.cerrada_en, l.codigo AS lote, cu.nombre AS cultivo, u.nombre AS comprador
+      FROM ventas v JOIN ofertas o ON o.id = v.oferta_id JOIN lotes l ON l.id = o.lote_id JOIN parcelas p ON p.id = l.parcela_id
+      JOIN cultivos cu ON cu.id = l.cultivo_id JOIN usuarios u ON u.id = v.comprador_id
+      WHERE v.estado = 'COMPLETADA' AND p.usuario_id = ? AND date(v.cerrada_en) >= ? AND date(v.cerrada_en) <= ?
+      ORDER BY v.cerrada_en DESC, v.id DESC`).all(id(req), desde, hasta);
     return reply.page('productor/reporte', {
-      titulo: 'Mi reporte', desde, hasta, errores, stats, lotes, labores,
+      titulo: 'Mi reporte', desde, hasta, errores, stats, lotes, labores, mercado, ventas,
     }, Object.keys(errores).length ? 422 : 200);
   });
 
@@ -352,6 +368,106 @@ function registrarProductor(app) {
     const distribucion = [5, 4, 3, 2, 1].map((p) => ({ puntaje: p, n: lista.filter((c) => c.puntaje === p).length }));
     return reply.page('productor/calificaciones', { titulo: 'Calificaciones', lista, distribucion, reputacion: reputacionProductor(db, yo) });
   });
+
+  // =====================================================================
+  // Mercado del productor: ofertas, compras recibidas y reservas recibidas
+  // =====================================================================
+  const TABS_VENTAS = ['ofertas', 'compras', 'reservas'];
+
+  app.get('/productor/ventas', (req, reply) => {
+    const yo = id(req);
+    const tab = TABS_VENTAS.includes(req.query.tab) ? req.query.tab : 'ofertas';
+    const compras = db.prepare(`
+      SELECT v.*, u.nombre AS comprador, l.codigo AS lote, cu.nombre AS cultivo
+      FROM ventas v JOIN ofertas o ON o.id = v.oferta_id JOIN lotes l ON l.id = o.lote_id
+      JOIN parcelas p ON p.id = l.parcela_id JOIN cultivos cu ON cu.id = l.cultivo_id JOIN usuarios u ON u.id = v.comprador_id
+      WHERE p.usuario_id = ? ORDER BY CASE v.estado WHEN 'PENDIENTE' THEN 0 ELSE 1 END, v.id DESC`).all(yo);
+    const reservas = db.prepare(`
+      SELECT r.*, u.nombre AS comprador, l.codigo AS lote, l.id AS lote_id, l.estado AS lote_estado, cu.nombre AS cultivo
+      FROM reservas r JOIN ofertas o ON o.id = r.oferta_id JOIN lotes l ON l.id = o.lote_id
+      JOIN parcelas p ON p.id = l.parcela_id JOIN cultivos cu ON cu.id = l.cultivo_id JOIN usuarios u ON u.id = r.comprador_id
+      WHERE p.usuario_id = ? ORDER BY CASE r.estado WHEN 'RESERVADA' THEN 0 ELSE 1 END, r.id DESC`).all(yo);
+    const ingresos = db.prepare(`
+      SELECT COALESCE(SUM(v.total), 0) AS n FROM ventas v JOIN ofertas o ON o.id = v.oferta_id JOIN lotes l ON l.id = o.lote_id
+      JOIN parcelas p ON p.id = l.parcela_id WHERE p.usuario_id = ? AND v.estado = 'COMPLETADA'`).get(yo).n;
+    return reply.page('productor/ventas', {
+      titulo: 'Ventas', tab, ofertas: M.ofertasDelProductor(db, yo), publicables: M.lotesPublicables(db, yo),
+      compras: compras.map((c) => ({ ...c, comprador: require('../core/reglas').nombreCorto(c.comprador) })),
+      reservas: reservas.map((r) => ({ ...r, comprador: require('../core/reglas').nombreCorto(r.comprador) })),
+      ingresos, pendientes: compras.filter((c) => c.estado === 'PENDIENTE').length,
+      vigentes: reservas.filter((r) => r.estado === 'RESERVADA').length,
+    });
+  });
+
+  const formOferta = (reply, extra, codigo = 200) =>
+    reply.page('productor/oferta-form', { adelantoDefecto: M.ADELANTO_DEFECTO, ...extra }, codigo);
+
+  app.get('/productor/ofertas/nueva', (req, reply) => {
+    const lotes = M.lotesPublicables(db, id(req));
+    return formOferta(reply, {
+      titulo: 'Publicar oferta', oferta: null, lotes,
+      v: { lote_id: req.query.lote || '', adelanto_pct: M.ADELANTO_DEFECTO }, e: {},
+    });
+  });
+
+  app.post('/productor/ofertas', (req, reply) => {
+    const b = req.body || {};
+    const v = { lote_id: String(b.lote_id || ''), precio_kg: String(b.precio_kg || ''), kg_total: String(b.kg_total || ''), adelanto_pct: String(b.adelanto_pct || '') };
+    const e = M.validarOferta(db, id(req), v.lote_id, v);
+    if (Object.keys(e).length) return formOferta(reply, { titulo: 'Publicar oferta', oferta: null, lotes: M.lotesPublicables(db, id(req)), v, e }, 422);
+    const oid = M.publicarOferta(db, Number(v.lote_id), v);
+    avisar(req, 'success', 'Oferta publicada: ya aparece en el mercado.');
+    return reply.redirect('/productor/ventas?tab=ofertas');
+  });
+
+  const ofertaPropia = (req, oid) => {
+    if (!/^\d+$/.test(oid)) return undefined;
+    const o = M.obtenerOferta(db, Number(oid));
+    return o && o.productor_id === id(req) ? o : undefined;
+  };
+
+  app.get('/productor/ofertas/:oid/editar', (req, reply) => {
+    const o = ofertaPropia(req, req.params.oid);
+    if (!o) return noEncontrado(reply, 'La oferta no existe.');
+    return formOferta(reply, { titulo: 'Editar oferta', oferta: o, lotes: [], v: { ...o, lote_id: o.lote_id }, e: {} });
+  });
+
+  app.post('/productor/ofertas/:oid', (req, reply) => {
+    const o = ofertaPropia(req, req.params.oid);
+    if (!o) return noEncontrado(reply, 'La oferta no existe.');
+    const b = req.body || {};
+    const v = { lote_id: String(o.lote_id), precio_kg: String(b.precio_kg || ''), kg_total: String(b.kg_total || ''), adelanto_pct: String(b.adelanto_pct || '') };
+    const e = M.validarOferta(db, id(req), v.lote_id, v, o.id);
+    if (Object.keys(e).length) return formOferta(reply, { titulo: 'Editar oferta', oferta: o, lotes: [], v, e }, 422);
+    M.actualizarOferta(db, o.id, v);
+    avisar(req, 'success', 'Oferta actualizada.');
+    return reply.redirect('/productor/ventas?tab=ofertas');
+  });
+
+  // Pausar / reanudar: una oferta pausada no aparece en el mercado, pero no se pierde su historial
+  app.post('/productor/ofertas/:oid/estado', (req, reply) => {
+    const o = ofertaPropia(req, req.params.oid);
+    if (!o) return noEncontrado(reply, 'La oferta no existe.');
+    db.prepare('UPDATE ofertas SET activa = ? WHERE id = ?').run(o.activa ? 0 : 1, o.id);
+    avisar(req, 'success', o.activa ? 'Oferta pausada: ya no aparece en el mercado.' : 'Oferta reanudada.');
+    return reply.redirect('/productor/ventas?tab=ofertas');
+  });
+
+  function resultado(req, reply, r, exito, tab) {
+    avisar(req, r.error ? 'danger' : 'success', r.error || exito);
+    return reply.redirect(`/productor/ventas?tab=${tab}`);
+  }
+  const actor = (req) => ({ usuarioId: id(req), rol: 'PRODUCTOR' });
+  const soloNumero = (v) => (/^\d+$/.test(v) ? Number(v) : 0);
+
+  app.post('/productor/compras/:vid/confirmar', (req, reply) =>
+    resultado(req, reply, M.confirmarVenta(db, id(req), soloNumero(req.params.vid)), 'Entrega confirmada: la venta quedó completada.', 'compras'));
+  app.post('/productor/compras/:vid/cancelar', (req, reply) =>
+    resultado(req, reply, M.cancelarVenta(db, actor(req), soloNumero(req.params.vid)), 'Compra cancelada.', 'compras'));
+  app.post('/productor/reservas/:rid/cumplir', (req, reply) =>
+    resultado(req, reply, M.cumplirReserva(db, id(req), soloNumero(req.params.rid)), 'Reserva cumplida: se registró como venta completada.', 'reservas'));
+  app.post('/productor/reservas/:rid/cancelar', (req, reply) =>
+    resultado(req, reply, M.cancelarReserva(db, actor(req), soloNumero(req.params.rid)), 'Reserva cancelada (el adelanto se devuelve al comprador).', 'reservas'));
 }
 
 module.exports = { registrarProductor };

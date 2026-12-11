@@ -8,6 +8,7 @@
 //   d. Generar el certificado (hash SHA-256 + código público + QR)
 //   e. Verificar la integridad del certificado
 //   f. Calificar al productor y calcular su reputación
+// El mercado (ofertas, compras, reservas y ranking) está en ./mercado.js
 // =====================================================================
 const crypto = require('node:crypto');
 const { esFechaValida, hoyISO, sumarDias } = require('../lib/validators');
@@ -47,6 +48,17 @@ function laboresDelLote(db, loteId) {
     SELECT la.*, i.nombre AS insumo, i.es_agroquimico, i.dias_carencia
     FROM labores la LEFT JOIN insumos i ON i.id = la.insumo_id
     WHERE la.lote_id = ? ORDER BY la.fecha, la.id`).all(loteId);
+}
+
+/** Kilos ya comprometidos de un lote: compras pendientes/completadas + reservas vigentes. */
+function kgComprometidosLote(db, loteId) {
+  const r = db.prepare(`
+    SELECT
+      COALESCE((SELECT SUM(v.kg) FROM ventas v JOIN ofertas o ON o.id = v.oferta_id
+                WHERE o.lote_id = ? AND v.estado IN ('PENDIENTE','COMPLETADA')), 0) +
+      COALESCE((SELECT SUM(r.kg) FROM reservas r JOIN ofertas o ON o.id = r.oferta_id
+                WHERE o.lote_id = ? AND r.estado = 'RESERVADA'), 0) AS kg`).get(loteId, loteId);
+  return Math.round(r.kg * 100) / 100;
 }
 
 // ---------------------------------------------------------------------
@@ -140,6 +152,8 @@ function validarCosecha(db, loteId, { fecha, cantidad_kg, calidad }, hoy = hoyIS
     errores.cantidad_kg = 'Ingresa una cantidad mayor a 0 (en kg).';
   } else if (Number(cantidad_kg) > 10000000) {
     errores.cantidad_kg = 'La cantidad es demasiado grande.';
+  } else if (Number(cantidad_kg) < kgComprometidosLote(db, loteId)) {
+    errores.cantidad_kg = `Ya hay ${kgComprometidosLote(db, loteId)} kg reservados o vendidos de este lote: la cosecha no puede ser menor.`;
   }
   if (!CALIDADES.includes(calidad)) errores.calidad = 'Selecciona una calidad válida.';
   return errores;
@@ -151,6 +165,8 @@ function registrarCosecha(db, loteId, { fecha, cantidad_kg, calidad }) {
     db.prepare('INSERT INTO cosechas (fecha, cantidad_kg, calidad, lote_id) VALUES (?, ?, ?, ?)')
       .run(fecha, Number(cantidad_kg), calidad, loteId);
     db.prepare("UPDATE lotes SET estado = 'COSECHADO' WHERE id = ?").run(loteId);
+    // Si el lote tenía una oferta (preventa), nunca se ofrece más de lo realmente cosechado
+    db.prepare('UPDATE ofertas SET kg_total = MIN(kg_total, ?) WHERE lote_id = ?').run(Number(cantidad_kg), loteId);
   })();
 }
 
@@ -274,7 +290,7 @@ function trazabilidadPublica(db, codigo) {
 }
 
 module.exports = {
-  TIPOS_LABOR, CALIDADES, diasEntre, obtenerLote, loteDelProductor, laboresDelLote,
+  TIPOS_LABOR, CALIDADES, diasEntre, obtenerLote, loteDelProductor, laboresDelLote, kgComprometidosLote,
   validarLabor, fechaLiberacion, estadoCosecha, validarCosecha, registrarCosecha,
   historialParaHash, calcularHash, generarCertificado, verificarCertificado,
   validarCalificacion, registrarCalificacion, reputacionProductor, nombreCorto, trazabilidadPublica,

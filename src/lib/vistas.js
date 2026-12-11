@@ -26,6 +26,15 @@ const h = {
   },
   /** "4.5 ★" o "No disponible" */
   reputacion: (rep) => (rep.promedio === null ? 'No disponible' : `${rep.promedio.toFixed(1)} ★`),
+  /** 12.5 -> $12.50 */
+  dinero: (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  /** Estado de compra/reserva -> { texto, clase de Bootstrap } */
+  estado(e) {
+    return ({
+      PENDIENTE: ['Pendiente', 'warning'], COMPLETADA: ['Completada', 'success'], CANCELADA: ['Cancelada', 'secondary'],
+      RESERVADA: ['Reservada', 'info'], CUMPLIDA: ['Cumplida', 'success'],
+    })[e] || [e, 'secondary'];
+  },
   diasTxt: (n) => `${n} ${n === 1 ? 'día' : 'días'}`,
 };
 

@@ -1,5 +1,8 @@
 'use strict';
 // Controlador (C): panel principal y API para el dropdown en cascada.
+const { resumenMercado } = require('../core/mercado');
+const { hoyISO } = require('../lib/validators');
+
 function registrarDashboard(app) {
   const db = app.db;
   const contar = (tabla, donde = '') => db.prepare(`SELECT COUNT(*) AS n FROM ${tabla} ${donde}`).get().n;
@@ -20,7 +23,7 @@ function registrarDashboard(app) {
       SELECT l.codigo, cu.nombre AS cultivo, p.nombre AS parcela, u.nombre AS productor, l.estado, l.fecha_siembra
       FROM lotes l JOIN cultivos cu ON cu.id = l.cultivo_id JOIN parcelas p ON p.id = l.parcela_id JOIN usuarios u ON u.id = p.usuario_id
       ORDER BY l.id DESC LIMIT 5`).all();
-    return reply.page('dashboard', { titulo: 'Panel de administración', resumen, porRol, recientes, lotesActivos, lotesCosechados });
+    return reply.page('dashboard', { titulo: 'Panel de administración', mercado: resumenMercado(db, '2000-01-01', hoyISO()), resumen, porRol, recientes, lotesActivos, lotesCosechados });
   });
 
   // Alimenta el dropdown de parcelas cuando se elige un productor (dropdown en cascada)

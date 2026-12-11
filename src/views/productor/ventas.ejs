@@ -1,0 +1,118 @@
+<div class="encabezado">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-cash-coin me-2 text-success"></i>Ventas</h1>
+    <p class="text-muted mb-0">Publica tus lotes, confirma las compras y cumple las reservas. Ingresos por ventas completadas: <strong><%= h.dinero(ingresos) %></strong></p>
+  </div>
+  <a class="btn btn-primary" href="/productor/ofertas/nueva"><i class="bi bi-plus-lg me-1"></i> Publicar oferta</a>
+</div>
+
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link <%= tab === 'ofertas' ? 'active' : '' %>" href="/productor/ventas?tab=ofertas"><i class="bi bi-shop me-1"></i>Mis ofertas (<%= ofertas.length %>)</a></li>
+  <li class="nav-item"><a class="nav-link <%= tab === 'compras' ? 'active' : '' %>" href="/productor/ventas?tab=compras"><i class="bi bi-bag-check me-1"></i>Compras<% if (pendientes) { %> <span class="badge text-bg-warning"><%= pendientes %></span><% } %></a></li>
+  <li class="nav-item"><a class="nav-link <%= tab === 'reservas' ? 'active' : '' %>" href="/productor/ventas?tab=reservas"><i class="bi bi-calendar-check me-1"></i>Reservas<% if (vigentes) { %> <span class="badge text-bg-info"><%= vigentes %></span><% } %></a></li>
+</ul>
+
+<% if (tab === 'ofertas') { %>
+  <div class="card">
+    <% if (!ofertas.length) { %>
+      <div class="vacio"><i class="bi bi-shop"></i>
+        <p class="mb-2"><%= publicables.length ? 'Todavía no publicaste ninguna oferta.' : 'Necesitas un lote sembrado, o cosechado y con certificado, para publicar.' %></p>
+        <% if (publicables.length) { %><a class="btn btn-sm btn-primary" href="/productor/ofertas/nueva">Publicar mi primera oferta</a><% } %></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Lote</th><th>Modalidad</th><th>Precio</th><th>Kg ofrecidos</th><th>Comprometidos</th><th>Disponibles</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% ofertas.forEach(function (o) { %>
+              <tr>
+                <td class="fw-semibold"><a class="text-decoration-none" href="/productor/lotes/<%= o.lote_id %>"><%= o.lote_codigo %></a> · <%= o.cultivo %></td>
+                <td><span class="badge text-bg-<%= o.modalidad === 'COMPRA' ? 'success' : 'warning' %>"><%= o.modalidad === 'COMPRA' ? 'Compra' : 'Reserva ' + o.adelanto_pct + '%' %></span></td>
+                <td><%= h.dinero(o.precio_kg) %>/kg</td>
+                <td><%= h.numero(o.kg_total) %></td>
+                <td><%= h.numero(o.comprometido) %></td>
+                <td><%= h.numero(o.disponible) %></td>
+                <td><span class="badge text-bg-<%= o.activa ? 'success' : 'secondary' %>"><%= o.activa ? 'Publicada' : 'Pausada' %></span></td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-sm btn-outline-secondary" href="/productor/ofertas/<%= o.id %>/editar" aria-label="Editar oferta"><i class="bi bi-pencil"></i></a>
+                  <form class="d-inline" method="post" action="/productor/ofertas/<%= o.id %>/estado">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit"><%= o.activa ? 'Pausar' : 'Reanudar' %></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+<% } else if (tab === 'compras') { %>
+  <div class="card">
+    <% if (!compras.length) { %>
+      <div class="vacio"><i class="bi bi-bag"></i><p class="mb-0">Aún no tienes compras. Aparecerán cuando un comprador pida tus lotes cosechados.</p></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Fecha</th><th>Lote</th><th>Comprador</th><th>Kg</th><th>Total</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% compras.forEach(function (c) { const [txt, clase] = h.estado(c.estado); %>
+              <tr>
+                <td><%= h.fecha(c.creada_en) %></td>
+                <td class="fw-semibold"><%= c.lote %> · <%= c.cultivo %></td>
+                <td><%= c.comprador %></td>
+                <td><%= h.numero(c.kg) %></td>
+                <td><%= h.dinero(c.total) %><% if (c.adelanto > 0) { %><div class="small text-muted">adelanto <%= h.dinero(c.adelanto) %></div><% } %></td>
+                <td><span class="badge text-bg-<%= clase %>"><%= txt %></span><% if (c.reserva_id) { %> <span class="badge text-bg-light border">de reserva</span><% } %></td>
+                <td class="text-end text-nowrap">
+                  <% if (c.estado === 'PENDIENTE') { %>
+                    <form class="d-inline" method="post" action="/productor/compras/<%= c.id %>/confirmar" data-confirmar="¿Confirmas que entregaste este pedido?">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check-lg me-1"></i>Confirmar entrega</button></form>
+                    <form class="d-inline" method="post" action="/productor/compras/<%= c.id %>/cancelar" data-confirmar="¿Cancelar esta compra?">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-outline-danger" type="submit">Cancelar</button></form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+<% } else { %>
+  <div class="card">
+    <% if (!reservas.length) { %>
+      <div class="vacio"><i class="bi bi-calendar"></i><p class="mb-0">Aún no tienes reservas. Publica un lote sembrado para recibir reservas con adelanto.</p></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Fecha</th><th>Lote</th><th>Comprador</th><th>Kg</th><th>Total / adelanto</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% reservas.forEach(function (r) { const [txt, clase] = h.estado(r.estado); %>
+              <tr>
+                <td><%= h.fecha(r.creada_en) %></td>
+                <td class="fw-semibold"><%= r.lote %> · <%= r.cultivo %></td>
+                <td><%= r.comprador %></td>
+                <td><%= h.numero(r.kg) %></td>
+                <td><%= h.dinero(r.kg * r.precio_kg) %><div class="small text-muted">adelanto <%= h.dinero(r.adelanto) %></div></td>
+                <td><span class="badge text-bg-<%= clase %>"><%= txt %></span>
+                  <% if (r.cancelada_por) { %><div class="small text-muted">por el <%= r.cancelada_por === 'COMPRADOR' ? 'comprador' : 'productor' %></div><% } %></td>
+                <td class="text-end text-nowrap">
+                  <% if (r.estado === 'RESERVADA') { %>
+                    <% if (r.lote_estado === 'COSECHADO') { %>
+                      <form class="d-inline" method="post" action="/productor/reservas/<%= r.id %>/cumplir" data-confirmar="¿Entregaste la cosecha reservada?">
+                        <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check-lg me-1"></i>Cumplir</button></form>
+                    <% } else { %><a class="btn btn-sm btn-outline-success" href="/productor/lotes/<%= r.lote_id %>" title="Primero registra la cosecha">Cosechar lote</a><% } %>
+                    <form class="d-inline" method="post" action="/productor/reservas/<%= r.id %>/cancelar" data-confirmar="¿Cancelar la reserva? Se devuelve el adelanto al comprador.">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-outline-danger" type="submit">Cancelar</button></form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } %>

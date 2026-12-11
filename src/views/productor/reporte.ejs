@@ -31,7 +31,14 @@
     <div class="stat-numero"><%= stats.promedioGlobal === null ? 'No disponible' : stats.promedioGlobal.toFixed(1) + ' ★' %></div></div></div></div>
 </div>
 
-<div class="card">
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ventas completadas</div><div class="stat-numero"><%= mercado.ventas %></div><div class="small text-muted"><%= h.numero(mercado.kgVendidos) %> kg vendidos</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ingresos</div><div class="stat-numero"><%= h.dinero(mercado.ingresos) %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Reservas vigentes</div><div class="stat-numero"><%= mercado.reservasVigentes %></div><div class="small text-muted">adelantos <%= h.dinero(mercado.adelantos) %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Compras pendientes</div><div class="stat-numero"><%= mercado.pendientes %></div></div></div></div>
+</div>
+
+<div class="card mb-4">
   <div class="card-header bg-white fw-semibold">Lotes cosechados en el rango</div>
   <% if (!lotes.length) { %>
     <div class="vacio"><i class="bi bi-inbox"></i><p class="mb-0">No hay cosechas en este rango de fechas.</p></div>
@@ -42,6 +49,24 @@
         <tbody>
           <% lotes.forEach(function (l) { %>
             <tr><td class="fw-semibold"><%= l.codigo %></td><td><%= l.cultivo %></td><td><%= h.fecha(l.fecha) %></td><td><%= h.numero(l.kg) %></td><td><%= l.calidad %></td><td><%= l.labores %></td><td><%= l.promedio === null ? '—' : l.promedio.toFixed(1) + ' ★' %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Ventas completadas en el rango</div>
+  <% if (!ventas.length) { %>
+    <div class="vacio"><i class="bi bi-inbox"></i><p class="mb-0">No hay ventas completadas en este rango de fechas.</p></div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Fecha</th><th>Lote</th><th>Comprador</th><th>Kg</th><th>Total</th></tr></thead>
+        <tbody>
+          <% ventas.forEach(function (v) { %>
+            <tr><td><%= h.fecha(v.cerrada_en.slice(0, 10)) %></td><td class="fw-semibold"><%= v.lote %> · <%= v.cultivo %></td><td><%= v.comprador %></td><td><%= h.numero(v.kg) %></td><td><%= h.dinero(v.total) %></td></tr>
           <% }) %>
         </tbody>
       </table>

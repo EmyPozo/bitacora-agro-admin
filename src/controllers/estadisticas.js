@@ -1,6 +1,7 @@
 'use strict';
 // Controlador (C): estadísticas generales (administrador), filtradas por rango de fechas.
 // Se calculan sobre los lotes COSECHADOS dentro del rango (fecha de cosecha).
+const { resumenMercado } = require('../core/mercado');
 const { esFechaValida, hoyISO, sumarDias } = require('../lib/validators');
 
 function calcularEstadisticas(db, desde, hasta, productorId = null) {
@@ -56,6 +57,7 @@ function registrarEstadisticas(app) {
   app.get('/admin/estadisticas', (req, reply) => {
     const { desde, hasta, errores } = leerRango(req.query);
     const stats = calcularEstadisticas(db, desde, hasta);
+    stats.mercado = resumenMercado(db, desde, hasta);
     const status = Object.keys(errores).length ? 422 : 200;
     return reply.page('estadisticas', { titulo: 'Estadísticas y reportes', desde, hasta, errores, stats }, status);
   });

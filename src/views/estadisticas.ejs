@@ -3,7 +3,7 @@
 <div class="encabezado">
   <div>
     <h1 class="h3 mb-1"><i class="bi bi-bar-chart-line me-2 text-success"></i>Estadísticas y reportes</h1>
-    <p class="text-muted mb-0">Producción de los lotes cosechados dentro del rango de fechas.</p>
+    <p class="text-muted mb-0">Producción de los lotes cosechados y ventas completadas dentro del rango de fechas.</p>
   </div>
 </div>
 
@@ -34,6 +34,13 @@
     <div class="stat-titulo">Calificación promedio</div>
     <div class="stat-numero"><%= stats.promedioGlobal === null ? 'No disponible' : stats.promedioGlobal.toFixed(2) + ' ★' %></div>
     <div class="small text-muted"><%= stats.totalCalificaciones %> calificaciones</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ventas completadas</div><div class="stat-numero"><%= stats.mercado.ventas %></div><div class="small text-muted"><%= fmt(stats.mercado.kgVendidos) %> kg vendidos</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ingresos por ventas</div><div class="stat-numero"><%= h.dinero(stats.mercado.ingresos) %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Reservas vigentes</div><div class="stat-numero"><%= stats.mercado.reservasVigentes %></div><div class="small text-muted">adelantos <%= h.dinero(stats.mercado.adelantos) %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Compras pendientes</div><div class="stat-numero"><%= stats.mercado.pendientes %></div><a class="small" href="/admin/mercado">Ver mercado</a></div></div></div>
 </div>
 
 <div class="row g-3">

@@ -10,7 +10,8 @@ function menuAdmin(catalogos) {
     { titulo: 'Personas', items: [item('usuarios')] },
     { titulo: 'Catálogos', items: [item('cultivos'), item('insumos')] },
     { titulo: 'Producción (alimenta al core)', items: [item('parcelas'), item('lotes'), item('labores')] },
-    { titulo: 'Reportes', items: [{ href: '/admin/estadisticas', titulo: 'Estadísticas', icono: 'bi-bar-chart-line' }] },
+    { titulo: 'Mercado', items: [{ href: '/admin/mercado', titulo: 'Ofertas, ventas y reservas', icono: 'bi-shop' }] },
+    { titulo: 'Reportes', items: [{ href: '/admin/estadisticas', titulo: 'Estadísticas', icono: 'bi-bar-chart-line' }, { href: '/ranking', titulo: 'Ranking de productores', icono: 'bi-trophy' }] },
   ];
 }
 
@@ -19,15 +20,21 @@ const menuProductor = [
     { href: '/productor', titulo: 'Inicio', icono: 'bi-house', exacto: true },
     { href: '/productor/parcelas', titulo: 'Parcelas', icono: 'bi-map' },
     { href: '/productor/lotes', titulo: 'Lotes', icono: 'bi-box-seam' },
+    { href: '/productor/ventas', titulo: 'Ventas', icono: 'bi-cash-coin' },
     { href: '/productor/reporte', titulo: 'Mi reporte', icono: 'bi-pie-chart' },
     { href: '/productor/calificaciones', titulo: 'Calificaciones', icono: 'bi-star' },
+    { href: '/ranking', titulo: 'Ranking', icono: 'bi-trophy' },
   ] },
 ];
 
 const menuComprador = [
   { titulo: null, items: [
     { href: '/comprador', titulo: 'Inicio', icono: 'bi-house', exacto: true },
-    { href: '/comprador/calificaciones', titulo: 'Mis calificaciones', icono: 'bi-star' },
+    { href: '/mercado', titulo: 'Mercado', icono: 'bi-shop' },
+    { href: '/comprador/compras', titulo: 'Mis compras', icono: 'bi-bag-check' },
+    { href: '/comprador/reservas', titulo: 'Mis reservas', icono: 'bi-calendar-check' },
+    { href: '/comprador/calificaciones', titulo: 'Calificaciones', icono: 'bi-star' },
+    { href: '/ranking', titulo: 'Ranking', icono: 'bi-trophy' },
   ] },
 ];
 
