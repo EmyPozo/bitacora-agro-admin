@@ -1,0 +1,47 @@
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/productor/ventas">Ventas</a></li><li class="breadcrumb-item active"><%= oferta ? 'Editar oferta' : 'Nueva oferta' %></li></ol></nav>
+<div class="card form-card">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-1"><%= titulo %></h1>
+    <p class="text-muted mb-4">Solo puedes ofrecer lotes sembrados (preventa con adelanto) o cosechados con certificado (compra directa).</p>
+    <% if (e._general) { %><div class="alert alert-danger"><%= e._general %></div><% } %>
+    <% if (!oferta && !lotes.length) { %><div class="alert alert-warning">No tienes lotes disponibles para publicar. Crea un lote, o genera el certificado de uno cosechado.</div><% } %>
+    <% if (oferta || lotes.length) { %>
+    <form method="post" action="<%= oferta ? '/productor/ofertas/' + oferta.id : '/productor/ofertas' %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="mb-3">
+        <label class="form-label" for="lote_id">Lote</label>
+        <% if (oferta) { %>
+          <input class="form-control" value="<%= oferta.lote_codigo %> · <%= oferta.cultivo %> (<%= oferta.modalidad === 'COMPRA' ? 'cosechado' : 'sembrado' %>)" disabled>
+        <% } else { %>
+          <select class="form-select" id="lote_id" name="lote_id" required>
+            <option value="">Selecciona un lote...</option>
+            <% lotes.forEach(function (l) { %><option value="<%= l.id %>" <%= String(v.lote_id) === String(l.id) ? 'selected' : '' %>><%= l.codigo %> · <%= l.cultivo %> — <%= l.estado === 'ACTIVO' ? 'sembrado (reserva)' : 'cosechado (compra)' %></option><% }) %>
+          </select>
+        <% } %>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <label class="form-label" for="precio_kg">Precio por kg (USD)</label>
+          <input class="form-control<%= e.precio_kg ? ' is-invalid' : '' %>" id="precio_kg" name="precio_kg" value="<%= v.precio_kg || '' %>" inputmode="decimal" placeholder="Ej: 0.85" required>
+          <% if (e.precio_kg) { %><div class="invalid-feedback"><%= e.precio_kg %></div><% } %>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="kg_total">Kg que ofreces</label>
+          <input class="form-control<%= e.kg_total ? ' is-invalid' : '' %>" id="kg_total" name="kg_total" value="<%= v.kg_total || '' %>" inputmode="decimal" placeholder="Ej: 500" required>
+          <% if (e.kg_total) { %><div class="invalid-feedback"><%= e.kg_total %></div><% } %>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="adelanto_pct">Adelanto para reservas (%)</label>
+        <input class="form-control<%= e.adelanto_pct ? ' is-invalid' : '' %>" id="adelanto_pct" name="adelanto_pct" value="<%= v.adelanto_pct || adelantoDefecto %>" inputmode="numeric" required>
+        <% if (e.adelanto_pct) { %><div class="invalid-feedback"><%= e.adelanto_pct %></div><% } %>
+        <div class="form-text">Entre 10 y 100. Solo se usa mientras el lote está sembrado: el comprador paga este % al reservar.</div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i> <%= oferta ? 'Guardar cambios' : 'Publicar' %></button>
+        <a class="btn btn-outline-secondary" href="/productor/ventas">Cancelar</a>
+      </div>
+    </form>
+    <% } else { %><a class="btn btn-outline-secondary" href="/productor/ventas">Volver a Ventas</a><% } %>
+  </div>
+</div>

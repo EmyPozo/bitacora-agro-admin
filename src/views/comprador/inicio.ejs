@@ -1,0 +1,45 @@
+<div class="encabezado">
+  <div>
+    <h1 class="h3 mb-1">Hola, <%= user.nombre.split(' ')[0] %> 👋</h1>
+    <p class="text-muted mb-0">Consulta el historial de un producto y califica al productor.</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><a href="/mercado" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-shop stat-icono mb-0"></i><div><div class="fw-semibold fs-5">Mercado</div><div class="stat-titulo">Comprar o reservar</div></div></div></a></div>
+  <div class="col-md-4"><a href="/comprador/compras" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-bag-check stat-icono mb-0"></i><div><div class="stat-numero"><%= mercado.compras %></div><div class="stat-titulo">Mis compras</div></div></div></a></div>
+  <div class="col-md-4"><a href="/comprador/reservas" class="card stat-card text-decoration-none h-100"><div class="card-body d-flex align-items-center gap-3"><i class="bi bi-calendar-check stat-icono mb-0"></i><div><div class="stat-numero"><%= mercado.reservas %></div><div class="stat-titulo">Reservas vigentes</div></div></div></a></div>
+</div>
+
+<div class="card nota-card mb-4"><div class="card-body p-4">
+  <h2 class="h5 mb-3"><i class="bi bi-qr-code-scan me-2"></i>Consultar un certificado</h2>
+  <p class="text-muted">Escanea el QR del empaque con la cámara de tu celular o escribe el código aquí.</p>
+  <form class="buscar-codigo" method="get" action="/consultar">
+    <div class="input-group">
+      <input type="text" class="form-control" name="codigo" placeholder="BA-XXXX-XXXX" maxlength="20" autocomplete="off" aria-label="Código del certificado" required>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i> Consultar</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Mis últimas calificaciones</span>
+    <a class="small text-decoration-none" href="/comprador/calificaciones">Ver todas (<%= total %>)</a>
+  </div>
+  <% if (!ultimas.length) { %>
+    <div class="vacio"><i class="bi bi-star"></i><p class="mb-0">Aún no has calificado ningún lote.</p></div>
+  <% } else { %>
+    <ul class="list-group list-group-flush">
+      <% ultimas.forEach(function (c) { %>
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between flex-wrap gap-1">
+            <span><%- h.estrellas(c.puntaje) %> <a class="ms-1 text-decoration-none" href="/t/<%= c.certificado %>"><%= c.cultivo %> · <%= c.lote %></a></span>
+            <span class="small text-muted"><%= c.productor %> · <%= h.fecha(c.fecha) %></span>
+          </div>
+          <% if (c.comentario) { %><div class="small mt-1">«<%= c.comentario %>»</div><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</div>

@@ -1,0 +1,46 @@
+<section class="hero hero-corto">
+  <div class="contenedor">
+    <h1 class="h2 mb-2"><i class="bi bi-trophy me-2"></i>Ranking de productores</h1>
+    <p class="lead mb-0">Quién vende más, quién tiene mejores calificaciones y quién recibe más reservas.</p>
+  </div>
+</section>
+
+<div class="contenedor py-4">
+  <div class="card mb-4">
+    <% if (!ranking.length) { %>
+      <div class="vacio"><i class="bi bi-trophy"></i><p class="mb-0">Todavía no hay productores en el ranking.</p></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>#</th><th>Productor</th><th class="text-end">Ventas exitosas</th><th>Calificación</th><th class="text-end">Reservas</th><th style="min-width:150px">Puntaje</th></tr></thead>
+          <tbody>
+            <% ranking.forEach(function (f) { %>
+              <tr class="<%= yo === f.id ? 'table-success' : '' %>">
+                <td class="fw-bold fs-5"><%= f.posicion === 1 ? '🥇' : (f.posicion === 2 ? '🥈' : (f.posicion === 3 ? '🥉' : f.posicion)) %></td>
+                <td class="fw-semibold"><%= f.nombre %><% if (yo === f.id) { %> <span class="badge text-bg-success">Tú</span><% } %></td>
+                <td class="text-end"><%= f.ventas %></td>
+                <td><% if (f.promedio === null) { %><span class="text-muted">No disponible</span><% } else { %><%- h.estrellas(f.promedio) %> <small class="text-muted"><%= f.promedio.toFixed(1) %> (<%= f.calificaciones %>)</small><% } %></td>
+                <td class="text-end"><%= f.reservas %></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2"><strong><%= f.puntaje.toFixed(1) %></strong>
+                    <div class="barra flex-grow-1 mt-0"><span style="width: <%= f.puntaje %>%"></span></div></div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card"><div class="card-body">
+    <h2 class="h5">¿Cómo se calcula el puntaje?</h2>
+    <p class="mb-2">El puntaje va de 0 a 100 y mezcla tres cosas:</p>
+    <ul class="mb-2">
+      <li><strong><%= Math.round(pesos.ventas * 100) %>% ventas exitosas:</strong> compras completadas (incluye reservas cumplidas), comparadas con el productor que más vendió.</li>
+      <li><strong><%= Math.round(pesos.calificaciones * 100) %>% calificaciones:</strong> el promedio que dan los compradores (de 1 a 5). Sin calificaciones aporta 0.</li>
+      <li><strong><%= Math.round(pesos.reservas * 100) %>% reservas:</strong> reservas recibidas que no fueron canceladas, comparadas con el productor que más recibió.</li>
+    </ul>
+    <p class="small text-muted mb-0">Puntaje = 100 × (<%= pesos.ventas %> × ventas/máx + <%= pesos.calificaciones %> × promedio/5 + <%= pesos.reservas %> × reservas/máx). En caso de empate gana quien tiene más ventas.</p>
+  </div></div>
+</div>

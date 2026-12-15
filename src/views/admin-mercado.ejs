@@ -1,0 +1,73 @@
+<div class="encabezado">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-shop me-2 text-success"></i>Mercado</h1>
+    <p class="text-muted mb-0">Supervisión de todas las ofertas, ventas y reservas. Es solo lectura: las compras y reservas las gestionan productores y compradores.</p>
+  </div>
+  <a class="btn btn-outline-success" href="/ranking"><i class="bi bi-trophy me-1"></i> Ver ranking</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ofertas activas</div><div class="stat-numero"><%= resumen.ofertasActivas %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ventas completadas</div><div class="stat-numero"><%= resumen.ventas %></div><div class="small text-muted"><%= h.numero(resumen.kgVendidos) %> kg · <%= resumen.pendientes %> pendiente<%= resumen.pendientes === 1 ? '' : 's' %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Ingresos por ventas</div><div class="stat-numero"><%= h.dinero(resumen.ingresos) %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="stat-titulo">Reservas vigentes</div><div class="stat-numero"><%= resumen.reservasVigentes %></div><div class="small text-muted">adelantos <%= h.dinero(resumen.adelantos) %></div></div></div></div>
+</div>
+
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link <%= tab === 'ofertas' ? 'active' : '' %>" href="/admin/mercado?tab=ofertas">Ofertas (<%= ofertas.length %>)</a></li>
+  <li class="nav-item"><a class="nav-link <%= tab === 'ventas' ? 'active' : '' %>" href="/admin/mercado?tab=ventas">Ventas (<%= ventas.length %>)</a></li>
+  <li class="nav-item"><a class="nav-link <%= tab === 'reservas' ? 'active' : '' %>" href="/admin/mercado?tab=reservas">Reservas (<%= reservas.length %>)</a></li>
+</ul>
+
+<div class="card">
+  <% if (tab === 'ofertas') { %>
+    <% if (!ofertas.length) { %><div class="vacio"><i class="bi bi-shop"></i><p class="mb-0">Todavía no hay ofertas.</p></div><% } else { %>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Lote</th><th>Productor</th><th>Modalidad</th><th>Precio</th><th>Kg ofrecidos</th><th>Estado</th></tr></thead>
+      <tbody>
+        <% ofertas.forEach(function (o) { %>
+          <tr>
+            <td class="fw-semibold"><%= o.lote %> · <%= o.cultivo %></td>
+            <td><%= o.productor %></td>
+            <td><span class="badge text-bg-<%= o.lote_estado === 'COSECHADO' ? 'success' : 'warning' %>"><%= o.lote_estado === 'COSECHADO' ? 'Compra' : 'Reserva ' + o.adelanto_pct + '%' %></span></td>
+            <td><%= h.dinero(o.precio_kg) %>/kg</td>
+            <td><%= h.numero(o.kg_total) %></td>
+            <td><span class="badge text-bg-<%= o.activa ? 'success' : 'secondary' %>"><%= o.activa ? 'Activa' : 'Pausada' %></span></td>
+          </tr>
+        <% }) %>
+      </tbody></table></div>
+    <% } %>
+  <% } else if (tab === 'ventas') { %>
+    <% if (!ventas.length) { %><div class="vacio"><i class="bi bi-bag"></i><p class="mb-0">Todavía no hay ventas.</p></div><% } else { %>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Lote</th><th>Productor</th><th>Comprador</th><th>Kg</th><th>Total</th><th>Estado</th></tr></thead>
+      <tbody>
+        <% ventas.forEach(function (v) { const [txt, clase] = h.estado(v.estado); %>
+          <tr>
+            <td><%= h.fecha(v.creada_en.slice(0, 10)) %></td>
+            <td class="fw-semibold"><%= v.lote %> · <%= v.cultivo %><% if (v.reserva_id) { %> <span class="badge text-bg-light border">desde reserva</span><% } %></td>
+            <td><%= v.productor %></td><td><%= v.comprador %></td>
+            <td><%= h.numero(v.kg) %></td><td><%= h.dinero(v.total) %></td>
+            <td><span class="badge text-bg-<%= clase %>"><%= txt %></span></td>
+          </tr>
+        <% }) %>
+      </tbody></table></div>
+    <% } %>
+  <% } else { %>
+    <% if (!reservas.length) { %><div class="vacio"><i class="bi bi-calendar-check"></i><p class="mb-0">Todavía no hay reservas.</p></div><% } else { %>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Lote</th><th>Productor</th><th>Comprador</th><th>Kg</th><th>Adelanto</th><th>Estado</th></tr></thead>
+      <tbody>
+        <% reservas.forEach(function (r) { const [txt, clase] = h.estado(r.estado); %>
+          <tr>
+            <td><%= h.fecha(r.creada_en.slice(0, 10)) %></td>
+            <td class="fw-semibold"><%= r.lote %> · <%= r.cultivo %></td>
+            <td><%= r.productor %></td><td><%= r.comprador %></td>
+            <td><%= h.numero(r.kg) %></td><td><%= h.dinero(r.adelanto) %></td>
+            <td><span class="badge text-bg-<%= clase %>"><%= txt %></span></td>
+          </tr>
+        <% }) %>
+      </tbody></table></div>
+    <% } %>
+  <% } %>
+</div>
