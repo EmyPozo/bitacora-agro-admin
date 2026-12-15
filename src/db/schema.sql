@@ -30,14 +30,14 @@ CREATE TABLE IF NOT EXISTS insumos (
   dias_carencia   INTEGER NOT NULL DEFAULT 0 CHECK (dias_carencia >= 0)   -- DATO SENSIBLE del core
 );
 
--- ---------- Tablas del core (las llena el productor) ----------
+
 CREATE TABLE IF NOT EXISTS parcelas (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   nombre      TEXT NOT NULL,
   ubicacion   TEXT NOT NULL,
   hectareas   REAL NOT NULL CHECK (hectareas > 0),
   usuario_id  INTEGER NOT NULL REFERENCES usuarios(id),
-  porcentaje_desecho REAL NOT NULL DEFAULT 0 CHECK (porcentaje_desecho BETWEEN 0 AND 100)
+  porcentaje_desecho REAL NOT NULL DEFAULT 0 CHECK (porcentaje_desecho BETWEEN 0 AND 100) 
 );
 
 CREATE TABLE IF NOT EXISTS lotes (
